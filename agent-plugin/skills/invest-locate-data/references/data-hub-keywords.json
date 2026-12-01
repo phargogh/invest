@@ -1,0 +1,1285 @@
+{
+ "_source": "Generated from MODEL_SPEC keywords on natcap/invest branch feature/datahub-integration at commit 721a972 (2026-11-30). Mirrors the Workbench's collectKeywords(): an input's own keywords plus those of its fields/columns/contents; keywords on a table's index_col go in index_tags.",
+ "models": {
+  "annual_water_yield": [
+   {
+    "input": "lulc_path",
+    "datatype": "raster",
+    "required": true,
+    "tags": [
+     "LAND USE LAND COVER",
+     "LAND USE/LAND COVER"
+    ],
+    "index_tags": []
+   },
+   {
+    "input": "depth_to_root_rest_layer_path",
+    "datatype": "raster",
+    "required": true,
+    "tags": [
+     "DEPTH TO BEDROCK",
+     "ROOT RESTRICTING LAYER DEPTH",
+     "SOIL ROOTING DEPTH"
+    ],
+    "index_tags": []
+   },
+   {
+    "input": "precipitation_path",
+    "datatype": "raster",
+    "required": true,
+    "tags": [
+     "PRECIPITATION RATE"
+    ],
+    "index_tags": []
+   },
+   {
+    "input": "pawc_path",
+    "datatype": "raster",
+    "required": true,
+    "tags": [
+     "PLANT AVAILABLE WATER CONTENT"
+    ],
+    "index_tags": []
+   },
+   {
+    "input": "eto_path",
+    "datatype": "raster",
+    "required": true,
+    "tags": [
+     "REFERENCE EVAPOTRANSPIRATION"
+    ],
+    "index_tags": []
+   },
+   {
+    "input": "watersheds_path",
+    "datatype": "vector",
+    "required": true,
+    "tags": [
+     "WATERSHED BOUNDARIES"
+    ],
+    "index_tags": []
+   },
+   {
+    "input": "sub_watersheds_path",
+    "datatype": "vector",
+    "required": false,
+    "tags": [
+     "WATERSHED BOUNDARIES"
+    ],
+    "index_tags": []
+   },
+   {
+    "input": "biophysical_table_path",
+    "datatype": "table",
+    "required": true,
+    "tags": [
+     "CROP COEFFICIENT",
+     "DEPTH TO BEDROCK",
+     "ROOT RESTRICTING LAYER DEPTH",
+     "SOIL ROOTING DEPTH"
+    ],
+    "index_tags": [
+     "LAND USE LAND COVER",
+     "LAND USE/LAND COVER"
+    ]
+   },
+   {
+    "input": "demand_table_path",
+    "datatype": "table",
+    "required": "valuation_table_path",
+    "tags": [
+     "WATER BUDGET"
+    ],
+    "index_tags": [
+     "LAND USE LAND COVER",
+     "LAND USE/LAND COVER"
+    ]
+   },
+   {
+    "input": "valuation_table_path",
+    "datatype": "table",
+    "required": false,
+    "tags": [
+     "HYDROELECTRIC ENERGY PRODUCTION/USE"
+    ],
+    "index_tags": []
+   }
+  ],
+  "carbon": [
+   {
+    "input": "lulc_bas_path",
+    "datatype": "raster",
+    "required": true,
+    "tags": [
+     "LAND USE LAND COVER",
+     "LAND USE/LAND COVER"
+    ],
+    "index_tags": []
+   },
+   {
+    "input": "lulc_alt_path",
+    "datatype": "raster",
+    "required": "calc_sequestration",
+    "tags": [
+     "LAND USE LAND COVER",
+     "LAND USE/LAND COVER"
+    ],
+    "index_tags": []
+   },
+   {
+    "input": "carbon_pools_path",
+    "datatype": "table",
+    "required": true,
+    "tags": [
+     "ABOVEGROUND BIOMASS CARBON",
+     "BELOWGROUND BIOMASS CARBON",
+     "CARBON",
+     "DEAD BIOMASS CARBON",
+     "SOIL ORGANIC CARBON",
+     "SOIL ORGANIC CARBON (SOC)"
+    ],
+    "index_tags": [
+     "LAND USE LAND COVER",
+     "LAND USE/LAND COVER"
+    ]
+   }
+  ],
+  "coastal_blue_carbon": [
+   {
+    "input": "landcover_snapshot_csv",
+    "datatype": "table",
+    "required": true,
+    "tags": [
+     "LAND USE LAND COVER",
+     "LAND USE/LAND COVER"
+    ],
+    "index_tags": []
+   },
+   {
+    "input": "biophysical_table_path",
+    "datatype": "table",
+    "required": true,
+    "tags": [
+     "CARBON",
+     "CARBON SEQUESTRATION"
+    ],
+    "index_tags": [
+     "LAND USE LAND COVER",
+     "LAND USE/LAND COVER"
+    ]
+   }
+  ],
+  "coastal_vulnerability": [
+   {
+    "input": "landmass_vector_path",
+    "datatype": "vector",
+    "required": true,
+    "tags": [
+     "LANDMASS"
+    ],
+    "index_tags": []
+   },
+   {
+    "input": "wwiii_vector_path",
+    "datatype": "vector",
+    "required": true,
+    "tags": [
+     "WAVE DIRECTION",
+     "WAVE POWER",
+     "WIND DIRECTION",
+     "WIND SPEED"
+    ],
+    "index_tags": []
+   },
+   {
+    "input": "bathymetry_raster_path",
+    "datatype": "raster",
+    "required": true,
+    "tags": [
+     "BATHYMETRY"
+    ],
+    "index_tags": []
+   },
+   {
+    "input": "shelf_contour_vector_path",
+    "datatype": "vector",
+    "required": true,
+    "tags": [
+     "CONTINENTAL SHELF",
+     "CONTOUR MAPS"
+    ],
+    "index_tags": []
+   },
+   {
+    "input": "dem_path",
+    "datatype": "raster",
+    "required": true,
+    "tags": [
+     "DEM",
+     "DIGITAL ELEVATION MODEL",
+     "DIGITAL ELEVATION/TERRAIN MODEL (DEM)"
+    ],
+    "index_tags": []
+   },
+   {
+    "input": "geomorphology_vector_path",
+    "datatype": "vector",
+    "required": false,
+    "tags": [
+     "COASTAL LANDFORMS",
+     "COASTLINE",
+     "SHORELINES"
+    ],
+    "index_tags": []
+   },
+   {
+    "input": "population_raster_path",
+    "datatype": "raster",
+    "required": false,
+    "tags": [
+     "POPULATION SIZE"
+    ],
+    "index_tags": []
+   },
+   {
+    "input": "slr_vector_path",
+    "datatype": "vector",
+    "required": false,
+    "tags": [
+     "SEA LEVEL RISE"
+    ],
+    "index_tags": []
+   }
+  ],
+  "crop_production_percentile": [
+   {
+    "input": "landcover_raster_path",
+    "datatype": "raster",
+    "required": true,
+    "tags": [
+     "LAND USE LAND COVER",
+     "LAND USE/LAND COVER"
+    ],
+    "index_tags": []
+   },
+   {
+    "input": "landcover_to_crop_table_path",
+    "datatype": "table",
+    "required": true,
+    "tags": [
+     "CROP TYPE",
+     "LAND USE LAND COVER",
+     "LAND USE/LAND COVER"
+    ],
+    "index_tags": []
+   },
+   {
+    "input": "climate_bin_raster_table",
+    "datatype": "table",
+    "required": true,
+    "tags": [
+     "CROP CLIMATE SUITABILITY",
+     "CROP TYPE"
+    ],
+    "index_tags": []
+   },
+   {
+    "input": "observed_yield_raster_table",
+    "datatype": "table",
+    "required": true,
+    "tags": [
+     "CROP TYPE",
+     "CROP YIELDS",
+     "CROP/PLANT YIELDS"
+    ],
+    "index_tags": []
+   },
+   {
+    "input": "percentile_yield_csv_table",
+    "datatype": "table",
+    "required": true,
+    "tags": [
+     "CROP CLIMATE SUITABILITY",
+     "CROP TYPE",
+     "CROP YIELDS",
+     "CROP/PLANT YIELDS"
+    ],
+    "index_tags": []
+   },
+   {
+    "input": "crop_nutrient_table",
+    "datatype": "table",
+    "required": true,
+    "tags": [
+     "CROP TYPE",
+     "NUTRIENTS"
+    ],
+    "index_tags": []
+   }
+  ],
+  "crop_production_regression": [
+   {
+    "input": "landcover_raster_path",
+    "datatype": "raster",
+    "required": true,
+    "tags": [
+     "LAND USE LAND COVER",
+     "LAND USE/LAND COVER"
+    ],
+    "index_tags": []
+   },
+   {
+    "input": "landcover_to_crop_table_path",
+    "datatype": "table",
+    "required": true,
+    "tags": [
+     "CROP TYPE",
+     "LAND USE LAND COVER",
+     "LAND USE/LAND COVER"
+    ],
+    "index_tags": []
+   },
+   {
+    "input": "fertilization_rate_table_path",
+    "datatype": "table",
+    "required": true,
+    "tags": [
+     "CROP TYPE",
+     "FERTILIZERS"
+    ],
+    "index_tags": []
+   },
+   {
+    "input": "climate_bin_raster_table",
+    "datatype": "table",
+    "required": true,
+    "tags": [
+     "CROP CLIMATE SUITABILITY",
+     "CROP TYPE"
+    ],
+    "index_tags": []
+   },
+   {
+    "input": "observed_yield_raster_table",
+    "datatype": "table",
+    "required": true,
+    "tags": [
+     "CROP TYPE",
+     "CROP YIELDS",
+     "CROP/PLANT YIELDS"
+    ],
+    "index_tags": []
+   },
+   {
+    "input": "regression_yield_csv_table",
+    "datatype": "table",
+    "required": true,
+    "tags": [
+     "CROP CLIMATE SUITABILITY",
+     "CROP TYPE",
+     "CROP YIELDS",
+     "CROP/PLANT YIELDS"
+    ],
+    "index_tags": []
+   },
+   {
+    "input": "crop_nutrient_table",
+    "datatype": "table",
+    "required": true,
+    "tags": [
+     "CROP TYPE",
+     "NUTRIENTS"
+    ],
+    "index_tags": []
+   }
+  ],
+  "delineateit": [
+   {
+    "input": "dem_path",
+    "datatype": "raster",
+    "required": true,
+    "tags": [
+     "DEM",
+     "DIGITAL ELEVATION MODEL",
+     "DIGITAL ELEVATION/TERRAIN MODEL (DEM)"
+    ],
+    "index_tags": []
+   },
+   {
+    "input": "outlet_vector_path",
+    "datatype": "vector",
+    "required": "not detect_pour_points",
+    "tags": [
+     "WATERSHED DRAINAGE"
+    ],
+    "index_tags": []
+   }
+  ],
+  "forest_carbon_edge_effect": [
+   {
+    "input": "biophysical_table_path",
+    "datatype": "table",
+    "required": true,
+    "tags": [
+     "CARBON"
+    ],
+    "index_tags": [
+     "LAND USE LAND COVER",
+     "LAND USE/LAND COVER"
+    ]
+   },
+   {
+    "input": "lulc_raster_path",
+    "datatype": "raster",
+    "required": true,
+    "tags": [
+     "LAND USE LAND COVER",
+     "LAND USE/LAND COVER"
+    ],
+    "index_tags": []
+   },
+   {
+    "input": "tropical_forest_edge_carbon_model_vector_path",
+    "datatype": "vector",
+    "required": "compute_forest_edge_effects",
+    "tags": [
+     "CARBON REGRESSION PARAMETERS"
+    ],
+    "index_tags": []
+   }
+  ],
+  "habitat_quality": [
+   {
+    "input": "lulc_cur_path",
+    "datatype": "raster",
+    "required": true,
+    "tags": [
+     "LAND USE LAND COVER",
+     "LAND USE/LAND COVER"
+    ],
+    "index_tags": []
+   },
+   {
+    "input": "lulc_fut_path",
+    "datatype": "raster",
+    "required": false,
+    "tags": [
+     "LAND USE LAND COVER",
+     "LAND USE/LAND COVER"
+    ],
+    "index_tags": []
+   },
+   {
+    "input": "lulc_bas_path",
+    "datatype": "raster",
+    "required": false,
+    "tags": [
+     "LAND USE LAND COVER",
+     "LAND USE/LAND COVER"
+    ],
+    "index_tags": []
+   },
+   {
+    "input": "threats_table_path",
+    "datatype": "table",
+    "required": true,
+    "tags": [
+     "HABITAT THREATS"
+    ],
+    "index_tags": []
+   },
+   {
+    "input": "access_vector_path",
+    "datatype": "vector",
+    "required": false,
+    "tags": [
+     "HABITAT THREATS",
+     "PROTECTED AREA"
+    ],
+    "index_tags": []
+   },
+   {
+    "input": "sensitivity_table_path",
+    "datatype": "table",
+    "required": true,
+    "tags": [
+     "HABITAT SENSITIVITY"
+    ],
+    "index_tags": [
+     "LAND USE LAND COVER",
+     "LAND USE/LAND COVER"
+    ]
+   }
+  ],
+  "habitat_risk_assessment": [
+   {
+    "input": "info_table_path",
+    "datatype": "table",
+    "required": true,
+    "tags": [
+     "HABITATS AND STRESSORS"
+    ],
+    "index_tags": []
+   },
+   {
+    "input": "criteria_table_path",
+    "datatype": "table",
+    "required": true,
+    "tags": [
+     "HABITAT STRESSOR CRITERIA"
+    ],
+    "index_tags": []
+   }
+  ],
+  "ndr": [
+   {
+    "input": "dem_path",
+    "datatype": "raster",
+    "required": true,
+    "tags": [
+     "DEM",
+     "DIGITAL ELEVATION MODEL",
+     "DIGITAL ELEVATION/TERRAIN MODEL (DEM)"
+    ],
+    "index_tags": []
+   },
+   {
+    "input": "lulc_path",
+    "datatype": "raster",
+    "required": true,
+    "tags": [
+     "LAND USE LAND COVER",
+     "LAND USE/LAND COVER"
+    ],
+    "index_tags": []
+   },
+   {
+    "input": "runoff_proxy_path",
+    "datatype": "raster",
+    "required": true,
+    "tags": [
+     "RUNOFF"
+    ],
+    "index_tags": []
+   },
+   {
+    "input": "watersheds_path",
+    "datatype": "vector",
+    "required": true,
+    "tags": [
+     "WATERSHED BOUNDARIES"
+    ],
+    "index_tags": []
+   },
+   {
+    "input": "biophysical_table_path",
+    "datatype": "table",
+    "required": true,
+    "tags": [
+     "NITROGEN",
+     "PHOSPHOROUS"
+    ],
+    "index_tags": [
+     "LAND USE LAND COVER",
+     "LAND USE/LAND COVER"
+    ]
+   }
+  ],
+  "pollination": [
+   {
+    "input": "landcover_raster_path",
+    "datatype": "raster",
+    "required": true,
+    "tags": [
+     "LAND USE LAND COVER",
+     "LAND USE/LAND COVER"
+    ],
+    "index_tags": []
+   },
+   {
+    "input": "guild_table_path",
+    "datatype": "table",
+    "required": true,
+    "tags": [
+     "POLLINATOR ABUNDANCE",
+     "POLLINATOR FORAGE ACTIVITY",
+     "POLLINATOR NESTING SUITABILITY",
+     "POLLINATOR SPECIES"
+    ],
+    "index_tags": []
+   },
+   {
+    "input": "landcover_biophysical_table_path",
+    "datatype": "table",
+    "required": true,
+    "tags": [
+     "POLLINATOR FLORAL RESOURCES",
+     "POLLINATOR NESTING SUITABILITY"
+    ],
+    "index_tags": [
+     "LAND USE LAND COVER",
+     "LAND USE/LAND COVER"
+    ]
+   },
+   {
+    "input": "farm_vector_path",
+    "datatype": "vector",
+    "required": false,
+    "tags": [
+     "AGRICULTURE PRODUCTION",
+     "PLANT COMMODITIES",
+     "POLLINATION SEASON",
+     "POLLINATOR ABUNDANCE",
+     "POLLINATOR DEPENDENCE",
+     "POLLINATOR FLORAL RESOURCES",
+     "POLLINATOR NESTING SUITABILITY"
+    ],
+    "index_tags": []
+   }
+  ],
+  "routedem": [
+   {
+    "input": "dem_path",
+    "datatype": "raster",
+    "required": true,
+    "tags": [
+     "DEM",
+     "DIGITAL ELEVATION MODEL",
+     "DIGITAL ELEVATION/TERRAIN MODEL (DEM)"
+    ],
+    "index_tags": []
+   }
+  ],
+  "scenario_generator_proximity": [
+   {
+    "input": "base_lulc_path",
+    "datatype": "raster",
+    "required": true,
+    "tags": [
+     "LAND USE LAND COVER",
+     "LAND USE/LAND COVER"
+    ],
+    "index_tags": []
+   }
+  ],
+  "scenic_quality": [
+   {
+    "input": "structure_path",
+    "datatype": "vector",
+    "required": true,
+    "tags": [
+     "HEIGHT",
+     "VIEWSHED OBSTRUCTION"
+    ],
+    "index_tags": []
+   },
+   {
+    "input": "dem_path",
+    "datatype": "raster",
+    "required": true,
+    "tags": [
+     "DEM",
+     "DIGITAL ELEVATION MODEL",
+     "DIGITAL ELEVATION/TERRAIN MODEL (DEM)"
+    ],
+    "index_tags": []
+   }
+  ],
+  "sdr": [
+   {
+    "input": "dem_path",
+    "datatype": "raster",
+    "required": true,
+    "tags": [
+     "DEM",
+     "DIGITAL ELEVATION MODEL",
+     "DIGITAL ELEVATION/TERRAIN MODEL (DEM)"
+    ],
+    "index_tags": []
+   },
+   {
+    "input": "erosivity_path",
+    "datatype": "raster",
+    "required": true,
+    "tags": [
+     "RAINFALL EROSIVITY"
+    ],
+    "index_tags": []
+   },
+   {
+    "input": "erodibility_path",
+    "datatype": "raster",
+    "required": true,
+    "tags": [
+     "SOIL ERODIBILITY",
+     "SOIL EROSION"
+    ],
+    "index_tags": []
+   },
+   {
+    "input": "lulc_path",
+    "datatype": "raster",
+    "required": true,
+    "tags": [
+     "LAND USE LAND COVER",
+     "LAND USE/LAND COVER"
+    ],
+    "index_tags": []
+   },
+   {
+    "input": "watersheds_path",
+    "datatype": "vector",
+    "required": true,
+    "tags": [
+     "WATERSHED BOUNDARIES"
+    ],
+    "index_tags": []
+   },
+   {
+    "input": "biophysical_table_path",
+    "datatype": "table",
+    "required": true,
+    "tags": [
+     "USLE C FACTOR",
+     "USLE P FACTOR"
+    ],
+    "index_tags": [
+     "LAND USE LAND COVER",
+     "LAND USE/LAND COVER"
+    ]
+   },
+   {
+    "input": "drainage_path",
+    "datatype": "raster",
+    "required": false,
+    "tags": [
+     "DRAINAGE"
+    ],
+    "index_tags": []
+   }
+  ],
+  "seasonal_water_yield": [
+   {
+    "input": "et0_raster_table",
+    "datatype": "table",
+    "required": "not user_defined_local_recharge",
+    "tags": [
+     "REFERENCE EVAPOTRANSPIRATION"
+    ],
+    "index_tags": []
+   },
+   {
+    "input": "precip_raster_table",
+    "datatype": "table",
+    "required": "not user_defined_local_recharge",
+    "tags": [
+     "PRECIPITATION RATE"
+    ],
+    "index_tags": []
+   },
+   {
+    "input": "dem_raster_path",
+    "datatype": "raster",
+    "required": true,
+    "tags": [
+     "DEM",
+     "DIGITAL ELEVATION MODEL",
+     "DIGITAL ELEVATION/TERRAIN MODEL (DEM)"
+    ],
+    "index_tags": []
+   },
+   {
+    "input": "lulc_raster_path",
+    "datatype": "raster",
+    "required": true,
+    "tags": [
+     "LAND USE LAND COVER",
+     "LAND USE/LAND COVER"
+    ],
+    "index_tags": []
+   },
+   {
+    "input": "soil_group_path",
+    "datatype": "raster",
+    "required": "not user_defined_local_recharge",
+    "tags": [
+     "HYDROLOGIC SOIL GROUPS"
+    ],
+    "index_tags": []
+   },
+   {
+    "input": "biophysical_table_path",
+    "datatype": "table",
+    "required": true,
+    "tags": [
+     "CROP COEFFICIENT",
+     "HYDROLOGIC SOIL GROUPS"
+    ],
+    "index_tags": [
+     "LAND USE LAND COVER",
+     "LAND USE/LAND COVER"
+    ]
+   },
+   {
+    "input": "rain_events_table_path",
+    "datatype": "table",
+    "required": "(not user_defined_local_recharge) & (not user_defined_climate_zones)",
+    "tags": [
+     "PRECIPITATION",
+     "WEATHER EVENTS"
+    ],
+    "index_tags": []
+   },
+   {
+    "input": "l_path",
+    "datatype": "raster",
+    "required": "user_defined_local_recharge",
+    "tags": [
+     "INFILTRATION AMOUNT"
+    ],
+    "index_tags": []
+   },
+   {
+    "input": "climate_zone_table_path",
+    "datatype": "table",
+    "required": "user_defined_climate_zones",
+    "tags": [
+     "PRECIPITATION",
+     "WEATHER EVENTS"
+    ],
+    "index_tags": [
+     "CLIMATE ZONES"
+    ]
+   },
+   {
+    "input": "climate_zone_raster_path",
+    "datatype": "raster",
+    "required": "user_defined_climate_zones",
+    "tags": [
+     "CLIMATE ZONES"
+    ],
+    "index_tags": []
+   },
+   {
+    "input": "monthly_alpha_path",
+    "datatype": "table",
+    "required": "monthly_alpha",
+    "tags": [
+     "INFILTRATION FREQUENCY"
+    ],
+    "index_tags": []
+   }
+  ],
+  "stormwater": [
+   {
+    "input": "lulc_path",
+    "datatype": "raster",
+    "required": true,
+    "tags": [
+     "LAND USE LAND COVER",
+     "LAND USE/LAND COVER"
+    ],
+    "index_tags": []
+   },
+   {
+    "input": "soil_group_path",
+    "datatype": "raster",
+    "required": true,
+    "tags": [
+     "HYDROLOGIC SOIL GROUPS"
+    ],
+    "index_tags": []
+   },
+   {
+    "input": "precipitation_path",
+    "datatype": "raster",
+    "required": true,
+    "tags": [
+     "PRECIPITATION RATE"
+    ],
+    "index_tags": []
+   },
+   {
+    "input": "biophysical_table",
+    "datatype": "table",
+    "required": true,
+    "tags": [
+     "EVENT MEAN CONCENTRATION",
+     "PERCOLATION",
+     "RUNOFF COEFFICIENT"
+    ],
+    "index_tags": [
+     "LAND USE LAND COVER",
+     "LAND USE/LAND COVER"
+    ]
+   },
+   {
+    "input": "road_centerlines_path",
+    "datatype": "vector",
+    "required": "adjust_retention_ratios",
+    "tags": [
+     "ROADS"
+    ],
+    "index_tags": []
+   }
+  ],
+  "urban_cooling_model": [
+   {
+    "input": "lulc_raster_path",
+    "datatype": "raster",
+    "required": true,
+    "tags": [
+     "LAND USE LAND COVER",
+     "LAND USE/LAND COVER"
+    ],
+    "index_tags": []
+   },
+   {
+    "input": "ref_eto_raster_path",
+    "datatype": "raster",
+    "required": true,
+    "tags": [
+     "REFERENCE EVAPOTRANSPIRATION"
+    ],
+    "index_tags": []
+   },
+   {
+    "input": "biophysical_table_path",
+    "datatype": "table",
+    "required": true,
+    "tags": [
+     "ALBEDO",
+     "CROP COEFFICIENT",
+     "FLOOR AREA RATIO",
+     "SHADE FRACTION"
+    ],
+    "index_tags": [
+     "LAND USE LAND COVER",
+     "LAND USE/LAND COVER"
+    ]
+   },
+   {
+    "input": "building_vector_path",
+    "datatype": "vector",
+    "required": "do_energy_valuation",
+    "tags": [
+     "BUILDINGS"
+    ],
+    "index_tags": []
+   },
+   {
+    "input": "energy_consumption_table_path",
+    "datatype": "table",
+    "required": "do_energy_valuation",
+    "tags": [
+     "BUILDING COOLING ENERGY",
+     "ELECTRICITY COST"
+    ],
+    "index_tags": []
+   }
+  ],
+  "urban_flood_risk_mitigation": [
+   {
+    "input": "aoi_watersheds_path",
+    "datatype": "vector",
+    "required": true,
+    "tags": [
+     "WATERSHED BOUNDARIES"
+    ],
+    "index_tags": []
+   },
+   {
+    "input": "lulc_path",
+    "datatype": "raster",
+    "required": true,
+    "tags": [
+     "LAND USE LAND COVER",
+     "LAND USE/LAND COVER"
+    ],
+    "index_tags": []
+   },
+   {
+    "input": "soils_hydrological_group_raster_path",
+    "datatype": "raster",
+    "required": true,
+    "tags": [
+     "HYDROLOGIC SOIL GROUPS"
+    ],
+    "index_tags": []
+   },
+   {
+    "input": "biophysical_table_path",
+    "datatype": "table",
+    "required": true,
+    "tags": [
+     "HYDROLOGIC SOIL GROUPS",
+     "RUNOFF CURVE NUMBER"
+    ],
+    "index_tags": [
+     "LAND USE LAND COVER",
+     "LAND USE/LAND COVER"
+    ]
+   },
+   {
+    "input": "built_infrastructure_vector_path",
+    "datatype": "vector",
+    "required": false,
+    "tags": [
+     "BUILDINGS"
+    ],
+    "index_tags": []
+   },
+   {
+    "input": "infrastructure_damage_loss_table_path",
+    "datatype": "table",
+    "required": "built_infrastructure_vector_path",
+    "tags": [
+     "BUILDINGS",
+     "FLOOD DAMAGE VALUE"
+    ],
+    "index_tags": []
+   }
+  ],
+  "urban_mental_health": [
+   {
+    "input": "population_raster",
+    "datatype": "raster",
+    "required": true,
+    "tags": [
+     "POPULATION SIZE"
+    ],
+    "index_tags": []
+   },
+   {
+    "input": "baseline_prevalence_vector",
+    "datatype": "vector",
+    "required": true,
+    "tags": [
+     "ADMINISTRATIVE DIVISIONS",
+     "ILLNESS INCIDENCE RATE"
+    ],
+    "index_tags": []
+   },
+   {
+    "input": "ndvi_base",
+    "datatype": "raster",
+    "required": "model_option!='lulc'",
+    "tags": [
+     "NDVI",
+     "NORMALIZED DIFFERENCE VEGETATION INDEX (NDVI)"
+    ],
+    "index_tags": []
+   },
+   {
+    "input": "ndvi_alt",
+    "datatype": "raster",
+    "required": "model_option=='ndvi'",
+    "tags": [
+     "NDVI",
+     "NORMALIZED DIFFERENCE VEGETATION INDEX (NDVI)"
+    ],
+    "index_tags": []
+   },
+   {
+    "input": "lulc_base",
+    "datatype": "raster",
+    "required": "model_option=='lulc' or lulc_attr_csv",
+    "tags": [
+     "LAND USE LAND COVER",
+     "LAND USE/LAND COVER"
+    ],
+    "index_tags": []
+   },
+   {
+    "input": "lulc_alt",
+    "datatype": "raster",
+    "required": "model_option=='lulc'",
+    "tags": [
+     "LAND USE LAND COVER",
+     "LAND USE/LAND COVER"
+    ],
+    "index_tags": []
+   },
+   {
+    "input": "lulc_attr_csv",
+    "datatype": "table",
+    "required": "model_option=='lulc' or (model_option!='lulc' and lulc_base)",
+    "tags": [
+     "LAND USE LAND COVER",
+     "LAND USE/LAND COVER",
+     "NDVI",
+     "NORMALIZED DIFFERENCE VEGETATION INDEX (NDVI)"
+    ],
+    "index_tags": []
+   }
+  ],
+  "urban_nature_access": [
+   {
+    "input": "lulc_raster_path",
+    "datatype": "raster",
+    "required": true,
+    "tags": [
+     "LAND USE LAND COVER",
+     "LAND USE/LAND COVER"
+    ],
+    "index_tags": []
+   },
+   {
+    "input": "lulc_attribute_table",
+    "datatype": "table",
+    "required": true,
+    "tags": [
+     "NATURE PROPORTION",
+     "TRAVEL DISTANCE"
+    ],
+    "index_tags": [
+     "LAND USE LAND COVER",
+     "LAND USE/LAND COVER"
+    ]
+   },
+   {
+    "input": "population_raster_path",
+    "datatype": "raster",
+    "required": true,
+    "tags": [
+     "POPULATION SIZE"
+    ],
+    "index_tags": []
+   },
+   {
+    "input": "admin_boundaries_vector_path",
+    "datatype": "vector",
+    "required": true,
+    "tags": [
+     "ADMINISTRATIVE DIVISIONS",
+     "VULNERABLE POPULATIONS"
+    ],
+    "index_tags": []
+   },
+   {
+    "input": "population_group_radii_table",
+    "datatype": "table",
+    "required": "search_radius_mode == \"radius per population group\"",
+    "tags": [
+     "TRAVEL DISTANCE"
+    ],
+    "index_tags": [
+     "VULNERABLE POPULATIONS"
+    ]
+   }
+  ],
+  "wave_energy": [
+   {
+    "input": "machine_perf_path",
+    "datatype": "table",
+    "required": true,
+    "tags": [
+     "WAVE ENERGY PERFORMANCE",
+     "WAVE HEIGHT",
+     "WAVE PERIOD"
+    ],
+    "index_tags": []
+   },
+   {
+    "input": "machine_param_path",
+    "datatype": "table",
+    "required": true,
+    "tags": [
+     "WAVE ENERGY CAPACITY",
+     "WAVE HEIGHT",
+     "WAVE PERIOD"
+    ],
+    "index_tags": []
+   },
+   {
+    "input": "dem_path",
+    "datatype": "raster",
+    "required": true,
+    "tags": [
+     "BATHYMETRY"
+    ],
+    "index_tags": []
+   },
+   {
+    "input": "land_gridPts_path",
+    "datatype": "table",
+    "required": "valuation_container",
+    "tags": [
+     "ENERGY GRID CONNECTION POINTS"
+    ],
+    "index_tags": []
+   },
+   {
+    "input": "machine_econ_path",
+    "datatype": "table",
+    "required": "valuation_container",
+    "tags": [
+     "ELECTRICITY COST",
+     "WAVE ENERGY CAPACITY",
+     "WAVE ENERGY CAPITAL COSTS"
+    ],
+    "index_tags": []
+   }
+  ],
+  "wind_energy": [
+   {
+    "input": "wind_data_path",
+    "datatype": "table",
+    "required": true,
+    "tags": [
+     "WEIBULL PARAMETERS",
+     "WIND TURBINE"
+    ],
+    "index_tags": []
+   },
+   {
+    "input": "bathymetry_path",
+    "datatype": "raster",
+    "required": true,
+    "tags": [
+     "BATHYMETRY"
+    ],
+    "index_tags": []
+   },
+   {
+    "input": "land_polygon_vector_path",
+    "datatype": "vector",
+    "required": true,
+    "tags": [
+     "LANDMASS"
+    ],
+    "index_tags": []
+   },
+   {
+    "input": "turbine_parameters_path",
+    "datatype": "table",
+    "required": true,
+    "tags": [
+     "WIND SPEED",
+     "WIND TURBINE"
+    ],
+    "index_tags": []
+   },
+   {
+    "input": "grid_points_path",
+    "datatype": "table",
+    "required": "valuation_container and not avg_grid_distance",
+    "tags": [
+     "ENERGY GRID CONNECTION POINTS"
+    ],
+    "index_tags": []
+   },
+   {
+    "input": "wind_schedule",
+    "datatype": "table",
+    "required": "valuation_container and price_table",
+    "tags": [
+     "ELECTRICITY COST",
+     "WIND ENERGY PRODUCTION",
+     "WIND ENERGY PRODUCTION/USE"
+    ],
+    "index_tags": []
+   }
+  ]
+ }
+}
