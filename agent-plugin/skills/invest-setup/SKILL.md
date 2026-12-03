@@ -62,21 +62,93 @@ For each one you find, confirm the executable exists and read its real
 version with `"<exe>" --version`. The folder name normally matches, but trust
 the `--version` output. Install paths contain spaces, so always quote them.
 
-Don't ask the user anything yet. Go straight on to Step 2 so you can offer
-every existing install in a single question.
+**Run every check in parallel, each with its own time limit.** Each
+`--version` call starts a full frozen Python, which takes several seconds
+(much longer on a first launch). Running them one after another wastes time
+and lets one slow build block the rest. Start all the Workbench `--version`
+checks **and** the Python checks from Step 2 at the same time, then collect
+the results. Either send them as parallel tool calls in one turn, or start
+background jobs in one script and wait for all of them. Give each check a
+limit of about 60 seconds (120 seconds for the Python check).
+
+macOS has no `timeout` command by default, but `perl` is always there:
+`perl -e 'alarm shift; exec @ARGV' 60 <cmd> <args>` kills `<cmd>` after 60
+seconds and exits with code 142. Run this with `bash`, because zsh aborts on
+an unmatched glob:
+
+```bash
+shopt -s nullglob
+out=$(mktemp -d)
+i=0
+for exe in /Applications/InVEST*Workbench.app/Contents/Resources/invest/invest \
+           ~/Applications/InVEST*Workbench.app/Contents/Resources/invest/invest; do
+  [ -x "$exe" ] || continue
+  i=$((i+1))
+  ( perl -e 'alarm shift; exec @ARGV' 60 "$exe" --version >"$out/wb$i.out" 2>/dev/null
+    printf '%s\t%s\n' "$?" "$exe" >"$out/wb$i.status" ) &
+done
+( perl -e 'alarm shift; exec @ARGV' 120 python3 -m natcap.invest list >"$out/py.out" 2>&1
+  echo "$?" >"$out/py.status" ) &
+wait
+for s in "$out"/wb*.status; do
+  IFS=$'\t' read -r code exe <"$s"
+  case "$code" in
+    0)   echo "OK $(head -1 "${s%.status}.out")  $exe" ;;
+    142) echo "TIMEOUT  $exe" ;;
+    *)   echo "FAILED($code)  $exe" ;;
+  esac
+done
+echo "python3 -m natcap.invest list: exit $(cat "$out/py.status")"
+rm -rf "$out"
+```
+
+On Windows (PowerShell), start every process and then wait for them
+together. `Wait-Process` with several processes and `-Timeout` waits up to
+the limit in total, not once per process:
+
+```powershell
+$exes = Get-ChildItem -Path $roots -Directory -Filter 'InVEST*Workbench' -ErrorAction SilentlyContinue |
+  ForEach-Object { Join-Path $_.FullName 'resources\invest\invest.exe' } | Where-Object { Test-Path $_ }
+$checks = foreach ($exe in $exes) {
+  $o = New-TemporaryFile
+  [pscustomobject]@{ Exe = $exe; Out = $o
+    P = Start-Process -FilePath $exe -ArgumentList '--version' -NoNewWindow -PassThru -RedirectStandardOutput $o }
+}
+# Also start the Python checks from Step 2 here, the same way: python3/python/py -3 with
+# -m natcap.invest list.
+$checks.P | Wait-Process -Timeout 60 -ErrorAction SilentlyContinue
+foreach ($c in $checks) {
+  if (-not $c.P.HasExited) { Stop-Process $c.P -Force; "TIMEOUT  $($c.Exe)" }
+  elseif ($c.P.ExitCode -eq 0) { "OK $(Get-Content $c.Out -TotalCount 1)  $($c.Exe)" }
+  else { "FAILED($($c.P.ExitCode))  $($c.Exe)" }
+}
+```
+
+If a check times out, make sure its process has stopped, and leave that
+install out of the offer. Mention it to the user ("`<path>` didn't respond
+to `--version`, so I left it out"). The first run of a newly installed
+Workbench can be slow (macOS Gatekeeper checks, and Matplotlib building its
+font cache), so retry the timed-out installs once, in parallel, with a
+longer limit (about 180 seconds) before leaving them out.
+
+Don't ask the user anything yet. Once all the checks from Step 1 and Step 2
+are back, offer every existing install in a single question.
 
 # Step 2: Check for natcap.invest in an existing Python
 
 The user may already have natcap.invest installed in their default Python.
-Run:
+Start this check at the same time as the Workbench checks in Step 1, not
+after them (see the parallel scripts above). The check is:
 
 ```bash
 python3 -m natcap.invest list; echo "exit: $?"
 ```
 
 On Windows, `python3` is often missing or is the Microsoft Store stub (it
-exits non-zero, or opens the Store, without running anything). If it fails,
-also try `python -m natcap.invest list` and `py -3 -m natcap.invest list`.
+exits non-zero, or opens the Store, without running anything). So on
+Windows, run `python3`, `python -m natcap.invest list`, and
+`py -3 -m natcap.invest list` in parallel with each other and with the
+Workbench checks, and use the first one that passes.
 
 It counts as found only when it passes the success test: exit code 0 and
 models listed. A `No module named natcap.invest` error means it isn't
