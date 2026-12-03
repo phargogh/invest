@@ -17,6 +17,8 @@ files saved next to its outputs. Work through these steps in order:
 7. Run the model.
 8. Present the results: the report HTML, key outputs, and an offer to open
    them in a GIS tool.
+9. Ask whether another run with changed parameters is needed, and suggest
+   `n_workers=<CPU count>` for it.
 
 Two rules have no exceptions:
 
@@ -160,8 +162,17 @@ paths relative to the new datastack's location, and drop any args that this
 version's spec doesn't list. Never edit the sample's own file.
 
 Also choose a value for optional inputs whose defaults matter (for example
-`results_suffix`, `n_workers`, and model-specific thresholds), and keep the
-spec's defaults for the rest.
+`results_suffix` and model-specific thresholds), and keep the spec's
+defaults for the rest.
+
+**`n_workers`: recommend `-1` for the first run** of a model on a dataset,
+even if a sample datastack has a different value. `-1` runs every task in
+the main process, one at a time. That's the most dependable mode: log lines
+come out in order, an error stops the run at the task that failed with a
+clean traceback, and there's no multiprocessing to debug. Faster parallel
+runs come later, once this run has succeeded (Step 9). Say in the mapping
+table that `-1` is the recommendation for a first run. If the user still
+wants a different value, use theirs.
 
 **Ask:** show the mapping as a short table (input name → file or value, and
 for files, a one-line description such as CRS and resolution) and ask the
@@ -329,3 +340,46 @@ After a fix, update the records, validate, and run again (Steps 5–7).
    `& "<qgis-bin.exe>" <file1> <file2>` on Windows. ArcGIS Pro can't open
    loose files from the command line, so give the paths to add through
    *Add Data*. Never change GIS project files without asking.
+
+# Step 9: Offer a follow-up run
+
+After presenting the results, **Ask** whether any parameter changes are
+needed for another run: different inputs, coefficients, thresholds,
+optional features, and so on. Use the user's look at the results (and the
+report, if there was one) to suggest changes that might make sense, but
+don't push them.
+
+In the same question, **suggest running the next run with
+`n_workers=<CPU count>`** to speed it up, now that the model is known to
+work on this data. Get the CPU count from the machine that will actually
+run the model:
+
+- macOS: `sysctl -n hw.ncpu`
+- Linux: `nproc`
+- Windows: `$env:NUMBER_OF_PROCESSORS` (PowerShell) or
+  `echo %NUMBER_OF_PROCESSORS%` (cmd)
+- Docker: `docker run --rm <image> nproc`. Docker Desktop often gives
+  containers fewer CPUs than the host has, so use the container's count.
+
+Say what the number is (for example "your Mac has 12 CPUs, so
+`n_workers=12`"). Also note that it uses more memory, because each worker
+holds its own data. If the first run used a lot of memory or the machine
+has little RAM, suggest a smaller number instead.
+
+If the user wants another run:
+
+- Keep the first run's records and outputs. Give the new run a new
+  `results_suffix` (e.g. `_run2`, or a short name for the change such as
+  `_b0_2`) so it can share the same workspace without overwriting the
+  first run. Or use a new workspace if the user prefers.
+- Write a new datastack and run script for it (Step 5, named with the new
+  suffix), then validate (Step 6), run (Step 7), and present the results
+  (Step 8) again. When presenting, compare against the earlier run: what
+  changed in the inputs, and how the main outputs and the elapsed time
+  differ.
+- If the only change is `n_workers`, say that the outputs would be the same
+  as the first run, so a re-run would only measure speed. Don't re-run
+  unless the user wants that. Otherwise, keep the CPU count as the setting
+  for their next real run.
+
+If no changes are needed, finish with the summary from Step 8.
