@@ -1,6 +1,6 @@
 ---
 name: invest-locate-data
-description: Walk a user through scoping an InVEST analysis and finding input datasets for their study area — which InVEST models to run, where in the world, and how big the area of interest (AOI) must be so the models work properly (whole watersheds for the hydrological models, a buffer for models with distance effects). Use whenever someone wants to start an InVEST project and asks where to get data, what data they need, or how to set up an AOI; describes a scenario or policy question ("what happens to water quality if this forest is cleared?", "where should the city plant trees?") and needs to know which models and data fit; or shares an AOI vector or a place name and asks what to do next. Trigger even when "InVEST" or "dataset" is not said — "I want to model sediment in the upper Mekong, where do I start?" is this skill.
+description: Walk a user through scoping an InVEST analysis and finding input datasets for their study area — which InVEST models to run, where in the world, and how big the area of interest (AOI) must be so the models work properly (whole watersheds for the hydrological models, a buffer for models with distance effects). Use whenever someone wants to start an InVEST project and asks where to get data, what data they need, or how to set up an AOI; describes a scenario or policy question ("what happens to water quality if this forest is cleared?", "where should the city plant trees?") and needs to know which models and data fit; or shares an AOI vector or a place name and asks what to do next. Also use it to search STAC catalogs (Microsoft Planetary Computer first, or any STAC API or static catalog, such as Earth Search) for LULC, DEM, climate, soil, or biomass rasters for an area, and to clip them into model-ready files. Trigger even when "InVEST" or "dataset" is not said — "I want to model sediment in the upper Mekong, where do I start?" and "get me 2021 land cover for this watershed from the Planetary Computer" are this skill.
 ---
 
 # Overview
@@ -35,6 +35,10 @@ Reference files:
   each model input (used by `scripts/search_data_hub.py`).
 - `references/candidate-datasets.md` — commonly used global and regional
   datasets for each kind of InVEST input.
+- `references/stac.md` — how to search STAC catalogs with
+  `scripts/stac_find.py`; the Microsoft Planetary Computer (signing,
+  Zarr data cubes, and collections for each InVEST input); other STAC
+  catalogs; and turning items into model-ready rasters.
 
 # Step 1: Decide which models to run
 
@@ -284,10 +288,65 @@ the Python standard library.)
 
 If DHAL cannot be reached, say so and carry on with Step 4b.
 
-## 4b. Other sources
+## 4b. Search STAC catalogs (Planetary Computer first)
 
-For inputs the Data Hub does not cover, or where its results do not suit
-the area:
+Many inputs, especially LULC (for any year), DEMs, climate, and soil
+rasters for the data extent, are in STAC catalogs. Search them with
+`scripts/stac_find.py` (standard library only). Read
+`references/stac.md` before the first search: it lists the Planetary
+Computer collection for each kind of input, and the gotchas.
+
+1. **Choose the catalog.** Start with the Microsoft Planetary Computer
+   (`https://planetarycomputer.microsoft.com/api/stac/v1`). Use another
+   catalog when the user names one, or when the data is only there (for
+   example Earth Search for AWS-hosted data, or a national catalog found
+   through STAC Index).
+2. **Find the collection.** Use `collections <URL> --search "<words>"`,
+   or the table in `references/stac.md`. Then run
+   `collection <URL> <id>` for its licence, dates, resolution, nodata, and
+   class legend. For LULC, the legend sets the codes the biophysical table
+   needs. Check whether the Data Hub (Step 4a) has a table for that
+   product.
+3. **Search items** for the data extent (WGS84) and the years needed:
+
+   ```bash
+   python3 <this skill's directory>/scripts/stac_find.py search <URL> \
+       --collections <id> --bbox <W> <S> <E> <N> --datetime <year or range> \
+       --out <scratch>/<id>_items.geojson
+   ```
+
+   Report how many items (tiles) cover the extent, their dates, and their
+   CRS. For imagery, filter on cloud cover (`--filter "eo:cloud_cover < 10"`).
+   An empty result (exit code 2) usually means the dates or the bbox are
+   outside the collection's extent: check its `dates` and `bbox`.
+4. **Report candidates** in the data checklist (Step 5) like any other
+   dataset: the catalog, collection id, asset key, resolution, years,
+   licence, and the number of tiles. Mention any login, "requester pays"
+   storage, or non-commercial licence.
+5. **Only when the user asks for the data**, make model-ready rasters
+   with the recipe in `references/stac.md`:
+   - sign and list the files with `hrefs` (the Planetary Computer needs a
+     token, and tokens expire after about an hour);
+   - mosaic them, clip to the data extent, and reproject to the suggested
+     CRS and resolution with `gdalwarp -ovr NONE`;
+   - use `mode` resampling for class rasters and `bilinear` or `average`
+     for continuous ones;
+   - set nodata.
+
+   Say what will be read and roughly how much before you start. Check the
+   result with `gdal-inspect`. Record each file's source (catalog,
+   collection, item ids, asset, date retrieved, licence, and the command),
+   never the signed URLs.
+
+Send only search parameters to a catalog (collection ids, a bounding box,
+dates, filters), never the user's files or personal details. Logins
+(NASA Earthdata, Copernicus) are the user's to make. Never ask for their
+password.
+
+## 4c. Other sources
+
+For inputs that neither the Data Hub nor a STAC catalog covers, or where
+their results do not suit the area:
 
 1. Suggest one to three candidate datasets from
    `references/candidate-datasets.md`, choosing by coverage of the data
@@ -322,7 +381,7 @@ Give the user a short plan they can work from:
    projection for a large area).
 4. **Data checklist** — a table with one row per model input: input name,
    required or optional, what the user already has, the candidate
-   dataset(s) with links and source (Data Hub or elsewhere), resolution,
+   dataset(s) with links and source (Data Hub, a STAC catalog and collection id, or elsewhere), resolution,
    and notes (licence, year, the Data Hub collection for LULC-matched tables,
    preprocessing such as reprojection, resampling, or reclassification).
    Inputs shared by several models (LULC, DEM, watersheds) should appear

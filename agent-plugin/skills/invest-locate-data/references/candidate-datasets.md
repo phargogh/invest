@@ -6,6 +6,12 @@ better. Links, versions, licences, and download methods change: check the
 dataset's current page before recommending it, and tell the user about
 licences and logins. Never download without the user's OK.
 
+Many of these (ESA WorldCover, ESA CCI, Copernicus DEM, NASADEM,
+TerraClimate, JRC surface water, Microsoft building footprints, and US
+national products) are also on the Microsoft Planetary Computer, where they
+can be searched and clipped by area. `references/stac.md` gives the
+collection ids.
+
 ## Watersheds and hydrography
 
 | Dataset | Coverage / resolution | Notes |
