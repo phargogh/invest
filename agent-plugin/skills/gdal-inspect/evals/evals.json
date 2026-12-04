@@ -1,0 +1,60 @@
+{
+  "skill_name": "gdal-inspect",
+  "evals": [
+    {
+      "id": 0,
+      "name": "crs-mismatch-diagnosis",
+      "prompt": "I'm setting up an InVEST run and the model keeps rejecting my inputs saying the watersheds don't fall inside the DEM. Both files are in DATA_DIR: dem_wgs84.tif and watersheds.shp. Can you work out what's actually wrong and tell me how to fix it?",
+      "expected_output": "Identifies the CRS mismatch (EPSG:4326 vs EPSG:26910), compares extents in a common CRS, and ideally notices the DEM only partially covers the watersheds. Gives a concrete gdalwarp/ogr2ogr reprojection command.",
+      "files": [
+        "dem_wgs84.tif",
+        "watersheds.shp"
+      ],
+      "assertions": [
+        "Diagnoses the root cause as a coordinate reference system mismatch between the two files",
+        "Correctly names the DEM's CRS as EPSG:4326 / WGS 84",
+        "Correctly names the shapefile's CRS as EPSG:26910 / NAD83 UTM zone 10N",
+        "Compares the two extents in a common CRS rather than comparing raw coordinate numbers across different CRSs",
+        "Correctly identifies that the DEM only PARTIALLY covers the watersheds - DEM eastern edge is ~552,800 m E in EPSG:26910 while watersheds extend to 561,500 m E",
+        "Gives a concrete runnable reprojection command using ogr2ogr -t_srs or gdalwarp -t_srs",
+        "Obtained real metadata from the files rather than failing or stalling on GDAL not being on PATH",
+        "Never reads the .tif or .shp as text (no cat, head, strings or Read on the binary files)"
+      ]
+    },
+    {
+      "id": 1,
+      "name": "cold-inspection-unknown-raster",
+      "prompt": "What's in DATA_DIR/landcover_utm.tif? I need to know whether it's usable as a land cover input - projection, cell size, and whether the nodata is set up right.",
+      "expected_output": "Reports driver, 500x400 size, EPSG:26910 NAD83/UTM 10N, 30 m pixels, Byte type, and flags that NO nodata value is set. Should find GDAL in the off-PATH conda env rather than giving up or installing GDAL.",
+      "files": [
+        "landcover_utm.tif"
+      ],
+      "assertions": [
+        "Reports the CRS as NAD83 / UTM zone 10N, EPSG:26910",
+        "Reports the cell size as 30 metres and states the unit explicitly",
+        "Reports the raster dimensions as 500 x 400 pixels",
+        "Reports the band data type as Byte",
+        "Explicitly flags that NO nodata value is set, and explains the consequence for a land cover input",
+        "Locates a working GDAL without installing any new software",
+        "Notes that the raster is categorical (has a colour table / palette) rather than treating it as continuous"
+      ]
+    },
+    {
+      "id": 2,
+      "name": "attribute-summarization",
+      "prompt": "For DATA_DIR/watersheds.shp, I need a breakdown of how many polygons there are for each lucode value, plus the full list of attribute fields. Don't paste the whole attribute table at me, I just want the summary.",
+      "expected_output": "Uses SQL aggregation (GROUP BY) rather than dumping features. Reports 12 features total with counts per lucode (codes 1,2,3,5,8), and lists the 4 fields including the truncated 'area_hecta'.",
+      "files": [
+        "watersheds.shp"
+      ],
+      "assertions": [
+        "Reports the correct per-lucode counts: lucode 1 = 3, lucode 2 = 3, lucode 3 = 2, lucode 5 = 2, lucode 8 = 2",
+        "Reports the total feature count as 12",
+        "Lists all four attribute fields: ws_id, name, area_hecta, lucode",
+        "Uses SQL aggregation (a GROUP BY query via ogrinfo or ogr2ogr) rather than dumping every feature and tallying by hand",
+        "Honours the request not to paste the full attribute table into the answer",
+        "Obtained real data from the shapefile rather than failing or stalling on GDAL not being on PATH"
+      ]
+    }
+  ]
+}
