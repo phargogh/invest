@@ -21,9 +21,9 @@ comparison.json::
         {"name": "c_storage_bas", "kind": "continuous",
          "invest": "carbon_workspace/c_storage_bas.tif",
          "gee": "gee_outputs/c_storage_bas.tif",
-         "abs_tol": 0.01, "rel_tol": 1e-4, "min_fraction_within": 0.99},
+         "abs_tol": 0.01, "rel_tol": 1e-4},
         {"name": "lulc_check", "kind": "categorical",
-         "invest": "...tif", "gee": "...tif", "min_agreement": 0.99},
+         "invest": "...tif", "gee": "...tif"},
         {"name": "watershed_results", "kind": "table",
          "invest": "awy_workspace/output/watershed_results_wyield.gpkg",
          "gee": "gee_outputs/watershed_results.csv",
@@ -36,6 +36,13 @@ pairs are compared on the InVEST raster's grid.  If the GEE raster is on a
 different grid it is warped onto it (nearest for categorical, bilinear for
 continuous) and the report flags this, because resampling alone causes
 differences.
+
+Pass rule: a pair passes only if *every* pixel (or table row) matches.
+For continuous rasters and tables, a value matches when
+``|gee - invest| <= abs_tol + rel_tol * |invest|``; for categorical
+rasters, when the classes are equal.  Any pixel valid on one side but
+nodata on the other is a mismatch.  There is no "fraction of pixels"
+threshold; ``abs_tol``/``rel_tol`` are the only knobs.
 
 Exit codes: 0 if every pair passes, 1 if any pair fails, 2 on error.
 
@@ -60,10 +67,9 @@ ogr.UseExceptions()
 DEFAULTS = {
     'abs_tol': 0.0,
     'rel_tol': 1e-6,
-    'min_fraction_within': 0.99,
-    'max_mask_mismatch': 0.001,
-    'min_agreement': 0.99,
 }
+# Keys from earlier versions that allowed a fraction of pixels to differ.
+REMOVED_KEYS = ('min_fraction_within', 'max_mask_mismatch', 'min_agreement')
 ROWS_PER_BLOCK = 256
 MAX_CONFUSION_ENTRIES = 25
 
@@ -132,6 +138,18 @@ def _new_diff_raster(path, like_ds, gdal_type, nodata):
     ds.SetProjection(like_ds.GetProjection())
     ds.GetRasterBand(1).SetNoDataValue(nodata)
     return ds
+
+
+def _mask_reasons(n_both, n_only_invest, n_only_gee):
+    """Fail reasons for masks: any pixel valid on only one side fails."""
+    reasons = []
+    if not n_both:
+        reasons.append('no pixels valid in both rasters')
+    if n_only_invest:
+        reasons.append(f'{n_only_invest} pixels valid in InVEST but nodata in GEE')
+    if n_only_gee:
+        reasons.append(f'{n_only_gee} pixels valid in GEE but nodata in InVEST')
+    return reasons
 
 
 def compare_continuous(pair, base_dir, out_dir):
@@ -232,19 +250,11 @@ def compare_continuous(pair, base_dir, out_dir):
             'pearson_r': cov / denom if denom > 0 else None,
             'fraction_within_tol': n_within / n_both,
         })
-    min_within = pair.get('min_fraction_within', DEFAULTS['min_fraction_within'])
-    max_mismatch = pair.get('max_mask_mismatch', DEFAULTS['max_mask_mismatch'])
-    reasons = []
-    if not n_both:
-        reasons.append('no pixels valid in both rasters')
-    elif metrics['fraction_within_tol'] < min_within:
+    metrics['pixels_outside_tol'] = n_both - n_within
+    reasons = _mask_reasons(n_both, n_only_invest, n_only_gee)
+    if n_both and n_within < n_both:
         reasons.append(
-            f'fraction_within_tol {metrics["fraction_within_tol"]:.6f} '
-            f'< {min_within}')
-    if metrics['mask_mismatch_fraction'] > max_mismatch:
-        reasons.append(
-            f'mask_mismatch_fraction {metrics["mask_mismatch_fraction"]:.6f} '
-            f'> {max_mismatch}')
+            f'{n_both - n_within} of {n_both} pixels outside tolerance')
     return metrics, reasons
 
 
@@ -318,17 +328,10 @@ def compare_categorical(pair, base_dir, out_dir):
             for count, ca, cb in disagreements],
         'diff_raster': os.path.relpath(diff_path, out_dir),
     }
-    min_agreement = pair.get('min_agreement', DEFAULTS['min_agreement'])
-    max_mismatch = pair.get('max_mask_mismatch', DEFAULTS['max_mask_mismatch'])
-    reasons = []
-    if not n_both:
-        reasons.append('no pixels valid in both rasters')
-    elif metrics['agreement'] < min_agreement:
-        reasons.append(f'agreement {metrics["agreement"]:.6f} < {min_agreement}')
-    if metrics['mask_mismatch_fraction'] > max_mismatch:
-        reasons.append(
-            f'mask_mismatch_fraction {metrics["mask_mismatch_fraction"]:.6f} '
-            f'> {max_mismatch}')
+    metrics['pixels_disagreeing'] = n_both - n_agree
+    reasons = _mask_reasons(n_both, n_only_invest, n_only_gee)
+    if n_both and n_agree < n_both:
+        reasons.append(f'{n_both - n_agree} of {n_both} pixels disagree')
     return metrics, reasons
 
 
@@ -454,12 +457,13 @@ def write_report(path, record):
         m = result.get('metrics', {})
         if result['kind'] == 'continuous':
             key_numbers = (
-                f'within tol {_fmt(m.get("fraction_within_tol"))}, '
+                f'outside tol {_fmt(m.get("pixels_outside_tol"))} px, '
                 f'r {_fmt(m.get("pearson_r"))}, rmse {_fmt(m.get("rmse"))}, '
                 f'sum Δ {_fmt(m.get("sum_relative_difference"))}, '
                 f'mask mismatch {_fmt(m.get("mask_mismatch_fraction"))}')
         elif result['kind'] == 'categorical':
             key_numbers = (
+                f'disagreeing {_fmt(m.get("pixels_disagreeing"))} px, '
                 f'agreement {_fmt(m.get("agreement"))}, '
                 f'kappa {_fmt(m.get("cohens_kappa"))}, '
                 f'mask mismatch {_fmt(m.get("mask_mismatch_fraction"))}')
@@ -523,6 +527,11 @@ def main(argv=None):
             continue
         result = {'name': pair['name'], 'kind': pair['kind']}
         try:
+            removed = [k for k in REMOVED_KEYS if k in pair]
+            if removed:
+                raise ValueError(
+                    f'{removed} no longer supported: every pixel must match; '
+                    'adjust abs_tol/rel_tol instead')
             metrics, reasons = COMPARATORS[pair['kind']](
                 pair, base_dir, args.out_dir)
             result.update(metrics=metrics, reasons=reasons,
@@ -547,6 +556,7 @@ def main(argv=None):
             summary['pairs'][r['name']] = {
                 'passed': r['passed'],
                 **{k: m[k] for k in (
+                    'pixels_outside_tol', 'pixels_disagreeing',
                     'fraction_within_tol', 'pearson_r', 'rmse', 'mae',
                     'sum_relative_difference', 'mask_mismatch_fraction',
                     'agreement', 'cohens_kappa') if m.get(k) is not None},

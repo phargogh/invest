@@ -84,16 +84,16 @@ is left out for brevity.  A real port includes it, mirroring
     {"name": "c_storage_bas", "kind": "continuous",
      "invest": "carbon_workspace/c_storage_bas.tif",
      "gee": "gee_outputs/c_storage_bas.tif",
-     "rel_tol": 1e-5, "abs_tol": 1e-4, "min_fraction_within": 0.999},
+     "rel_tol": 1e-5, "abs_tol": 1e-4},
     {"name": "c_change_bas_alt", "kind": "continuous",
      "invest": "carbon_workspace/c_change_bas_alt.tif",
      "gee": "gee_outputs/c_change_bas_alt.tif",
-     "rel_tol": 1e-5, "abs_tol": 1e-4, "min_fraction_within": 0.999}
+     "rel_tol": 1e-5, "abs_tol": 1e-4}
   ]
 }
 ```
 
 A native-data variant would swap `lulc_bas` for a catalog LULC, with its
 `ASSUMES` comment and a class crosswalk to the pools table's lucodes.
-Expect to compare only the totals (`sum_relative_difference`), with a
-tolerance chosen and justified in the README.
+Every pixel must still match to pass, so expect a FAIL.  Judge it on
+the totals (`sum_relative_difference`) and say so in the README.
