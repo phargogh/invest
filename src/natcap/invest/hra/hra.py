@@ -39,6 +39,10 @@ _WGS84_WKT = _WGS84_SRS.ExportToWkt()
 # Resampling method for rasters.
 _RESAMPLE_METHOD = 'near'
 
+# The decayed stressor influence at the buffer distance.  Decayed values below
+# this are considered numerical noise and are set to 0.
+_EXP_DECAY_CUTOFF = 1e-6
+
 # An argument list that will be passed to the GTiff driver. Useful for
 # blocksizes, compression, and more.
 _DEFAULT_GTIFF_CREATION_OPTIONS = (
@@ -972,10 +976,13 @@ def execute(args):
                     'risk_equation': args['risk_eq'],
                     'target_risk_raster_path': file_registry[
                         'risk_[HABITAT]_[STRESSOR]', habitat, stressor],
+                    'decayed_edt_raster_path':
+                        file_registry['decayed_edt_[STRESSOR]', stressor],
                 },
                 task_name=f'Calculate pairwise risk for {habitat}/{stressor}',
                 target_path_list=[file_registry['risk_[HABITAT]_[STRESSOR]', habitat, stressor]],
-                dependent_task_list=criteria_tasks
+                dependent_task_list=criteria_tasks + [
+                    decayed_edt_tasks[stressor]]
             )
             pairwise_risk_tasks.append(pairwise_risk_task)
 
@@ -2146,18 +2153,20 @@ def _calculate_decayed_distance(stressor_raster_path, decay_type,
                 1 - (source_edt_block[valid_pixels] /
                      buffer_distance_in_pixels))
         elif decay_type == 'exponential':
+            # Decay from 1 at the stressor down to _EXP_DECAY_CUTOFF at the
+            # buffer distance, so the influence of the stressor is
+            # effectively 0 at the edge of the buffer.
             decayed_edt[valid_pixels] = numpy.exp(
-                -source_edt_block[valid_pixels])
+                numpy.log(_EXP_DECAY_CUTOFF) *
+                (source_edt_block[valid_pixels] / buffer_distance_in_pixels))
         elif decay_type == 'none':
             # everything within the buffer distance has a value of 1
             decayed_edt[valid_pixels] = 1
 
-        # Any values less than 1e-6 are numerically noise and should be 0.
-        # Mostly useful for exponential decay, but should also apply to
+        # Any values less than the cutoff are numerically noise and should be
+        # 0.  Mostly useful for exponential decay, but should also apply to
         # linear decay.
-        numpy.where(decayed_edt[valid_pixels] < 1e-6,
-                    0.0,
-                    decayed_edt[valid_pixels])
+        decayed_edt[valid_pixels & (decayed_edt < _EXP_DECAY_CUTOFF)] = 0
 
         # Reset any nodata pixels that were in the original EDT block.
         decayed_edt[nodata_pixels] = edt_nodata
@@ -2193,8 +2202,10 @@ def _calc_criteria(attributes_list, habitat_mask_raster_path,
         target_criterion_path (string): The path to where the calculated
             criterion layer should be written.
         decayed_edt_raster_path=None (string or None): If provided, this is the
-            path to an raster of weights that should be applied to the
-            numerator of the criterion calculation.
+            path to a raster of the stressor's distance-weighted influence.
+            Criterion scores are set to 0 where this raster is 0 (outside of
+            the stressor's footprint and buffer).  Decay values are not
+            otherwise applied to the criterion score.
 
     Returns:
         ``None``
@@ -2211,8 +2222,7 @@ def _calc_criteria(attributes_list, habitat_mask_raster_path,
     target_criterion_band = target_criterion_raster.GetRasterBand(1)
 
     if decayed_edt_raster_path:
-        decayed_edt_raster = gdal.OpenEx(
-            decayed_edt_raster_path, gdal.GA_Update)
+        decayed_edt_raster = gdal.OpenEx(decayed_edt_raster_path)
         decayed_edt_band = decayed_edt_raster.GetRasterBand(1)
 
     for block_info in pygeoprocessing.iterblocks((habitat_mask_raster_path, 1),
@@ -2261,14 +2271,18 @@ def _calc_criteria(attributes_list, habitat_mask_raster_path,
             numerator[valid_mask] += (rating / (data_quality * weight))
             denominator[valid_mask] += (1 / (data_quality * weight))
 
-        # This is not clearly documented in the UG, but in the source code of
-        # previous (3.3.1, 3.10.2) versions of HRA, the numerator is multiplied
-        # by the stressor's weighted distance raster.
-        # This will give highest values to pixels that overlap stressors and
-        # decaying values further away from the overlapping pixels.
+        # Criteria only apply where the stressor has an influence (the
+        # stressor footprint plus its buffer).  Distance-weighted decay is
+        # NOT applied here; per the User's Guide (and InVEST 3.3.2-3.6.0), it
+        # is applied to the pairwise risk score in _calculate_pairwise_risk.
+        # Applying decay to the E/C numerators would cause Euclidean risk to
+        # reach 0 well before the buffer distance, since risk is computed from
+        # (E-1) and (C-1).
         if decayed_edt_raster_path:
-            numerator[valid_mask] *= decayed_edt_band.ReadAsArray(
-                **block_info)[valid_mask]
+            outside_stressor_influence = (decayed_edt_band.ReadAsArray(
+                **block_info)[valid_mask] <= 0)
+            numerator[valid_mask] = numpy.where(
+                outside_stressor_influence, 0, numerator[valid_mask])
 
         # It is possible for the user to skip all pairwise calculations by
         # setting the rating to 0 for every habitat/stressor combination.
@@ -2295,7 +2309,8 @@ def _calc_criteria(attributes_list, habitat_mask_raster_path,
 
 def _calculate_pairwise_risk(habitat_mask_raster_path, exposure_raster_path,
                              consequence_raster_path, risk_equation,
-                             target_risk_raster_path):
+                             target_risk_raster_path,
+                             decayed_edt_raster_path=None):
     """Calculate risk for a single habitat/stressor pair.
 
     Args:
@@ -2308,6 +2323,13 @@ def _calculate_pairwise_risk(habitat_mask_raster_path, exposure_raster_path,
             consequence scores.  Must align with ``habitat_mask_raster_path``.
         risk_equation (string): The risk equation to use.  Must be one of
             ``multiplicative`` or ``euclidean``.
+        target_risk_raster_path (string): The path to where the pairwise risk
+            raster should be written.
+        decayed_edt_raster_path=None (string or None): If provided, the path
+            to a raster of the stressor's distance-weighted influence (values
+            between 0 and 1).  The computed risk score is multiplied by this
+            value, per the User's Guide.  Must align with
+            ``habitat_mask_raster_path``.
 
     Returns:
         ``None``
@@ -2320,7 +2342,12 @@ def _calculate_pairwise_risk(habitat_mask_raster_path, exposure_raster_path,
         raise AssertionError(
             f'Invalid risk equation {risk_equation} provided')
 
-    def _calculate_risk(habitat_mask, exposure, consequence):
+    decay_nodata = None
+    if decayed_edt_raster_path:
+        decay_nodata = pygeoprocessing.get_raster_info(
+            decayed_edt_raster_path)['nodata'][0]
+
+    def _calculate_risk(habitat_mask, exposure, consequence, decay=None):
         habitat_pixels = (habitat_mask == 1)
         risk_array = numpy.full(habitat_mask.shape, _TARGET_NODATA_FLOAT32,
                                 dtype=numpy.float32)
@@ -2334,14 +2361,29 @@ def _calculate_pairwise_risk(habitat_mask_raster_path, exposure_raster_path,
             risk_array[habitat_pixels] = numpy.sqrt(
                 numpy.maximum(0, (exposure[habitat_pixels] - 1)) ** 2 +
                 numpy.maximum(0, (consequence[habitat_pixels] - 1)) ** 2)
+
+        # Distance-weighted decay is applied to the final risk score so that
+        # risk decays all the way out to the stressor's buffer distance.
+        # Nodata decay pixels are treated as having no stressor influence.
+        if decay is not None:
+            decay = decay[habitat_pixels]
+            if decay_nodata is not None:
+                decay = numpy.where(
+                    pygeoprocessing.array_equals_nodata(decay, decay_nodata),
+                    0, decay)
+            risk_array[habitat_pixels] *= numpy.clip(decay, 0, 1)
         return risk_array
 
+    raster_path_band_list = [
+        (habitat_mask_raster_path, 1),
+        (exposure_raster_path, 1),
+        (consequence_raster_path, 1)]
+    if decayed_edt_raster_path:
+        raster_path_band_list.append((decayed_edt_raster_path, 1))
+
     pygeoprocessing.raster_calculator(
-        [(habitat_mask_raster_path, 1),
-         (exposure_raster_path, 1),
-         (consequence_raster_path, 1)],
-        _calculate_risk, target_risk_raster_path, _TARGET_GDAL_TYPE_FLOAT32,
-        _TARGET_NODATA_FLOAT32)
+        raster_path_band_list, _calculate_risk, target_risk_raster_path,
+        _TARGET_GDAL_TYPE_FLOAT32, _TARGET_NODATA_FLOAT32)
 
 
 def _reclassify_score(habitat_mask, max_pairwise_risk, scores):

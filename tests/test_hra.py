@@ -81,6 +81,39 @@ class HRAUnitTests(unittest.TestCase):
         numpy.testing.assert_allclose(
             exposure_array, expected_exposure_array)
 
+    def test_calc_criteria_decay_not_applied(self):
+        """HRA: decay masks criteria scores but does not scale them."""
+        from natcap.invest.hra import hra
+
+        habitat_mask = numpy.array([
+            [1, 1, 1]], dtype=numpy.uint8)
+        habitat_mask_path = os.path.join(self.workspace_dir,
+                                         'habitat_mask.tif')
+        pygeoprocessing.numpy_array_to_raster(
+            habitat_mask, 255, (30, -30), ORIGIN, SRS_WKT, habitat_mask_path)
+
+        decayed_distance_array = numpy.array([
+            [1, 0.5, 0]], dtype=numpy.float32)
+        decayed_distance_raster_path = os.path.join(self.workspace_dir,
+                                                    'decayed_dist.tif')
+        pygeoprocessing.numpy_array_to_raster(
+            decayed_distance_array, -1, (30, -30), ORIGIN, SRS_WKT,
+            decayed_distance_raster_path)
+
+        attributes_list = [
+            {'rating': 3, 'dq': 1, 'weight': 1},
+            {'rating': 2, 'dq': 1, 'weight': 1},
+        ]
+        target_exposure_path = os.path.join(self.workspace_dir, 'exposure.tif')
+        hra._calc_criteria(attributes_list, habitat_mask_path,
+                           target_exposure_path, decayed_distance_raster_path)
+
+        # Score is 2.5 wherever the stressor has an influence, regardless of
+        # the decay value, and 0 outside of the stressor's buffer.
+        numpy.testing.assert_allclose(
+            pygeoprocessing.raster_to_numpy_array(target_exposure_path),
+            numpy.array([[2.5, 2.5, 0]], dtype=numpy.float32))
+
     def test_calc_criteria_skip_all_criteria(self):
         """HRA: handle user skipping all criteria."""
         from natcap.invest.hra import hra
@@ -160,11 +193,12 @@ class HRAUnitTests(unittest.TestCase):
             stressor_raster_path, 'exponential', buffer_distance,
             decayed_edt_path)
 
-        # Values here are represented by e**(-x), where x is pixel distances
-        # away from the closest stressor pixel.
+        # Values here are represented by e**(ln(1e-6) * x / b), where x is
+        # pixel distances away from the closest stressor pixel and b is the
+        # buffer distance in pixels.  This decays to 1e-6 at the buffer.
         expected_array = numpy.array([
-            [1, math.exp(-1), math.exp(-2), math.exp(-3), 0, 0]],
-            dtype=numpy.float32)
+            [1] + [math.exp(math.log(1e-6) * x / 4) for x in (1, 2, 3)] +
+            [0, 0]], dtype=numpy.float32)
         numpy.testing.assert_allclose(
             expected_array,
             pygeoprocessing.raster_to_numpy_array(decayed_edt_path))
@@ -865,6 +899,47 @@ class HRAUnitTests(unittest.TestCase):
 
         self.assertIn('Invalid risk equation', str(cm.exception))
 
+    def test_pairwise_risk_with_decay(self):
+        """HRA: distance decay is applied to the pairwise risk score."""
+        from natcap.invest.hra import hra
+
+        byte_nodata = hra._TARGET_NODATA_BYTE
+        float_nodata = hra._TARGET_NODATA_FLOAT32
+        habitat_mask_path = os.path.join(
+            self.workspace_dir, 'habitat_mask.tif')
+        exposure_path = os.path.join(self.workspace_dir, 'exposure.tif')
+        consequence_path = os.path.join(self.workspace_dir, 'consequence.tif')
+        decay_path = os.path.join(self.workspace_dir, 'decay.tif')
+        for path, array, nodata in [
+                (habitat_mask_path,
+                 numpy.array([[1, 1, 1, 1, 0]], dtype=numpy.uint8),
+                 byte_nodata),
+                (exposure_path,
+                 numpy.full((1, 5), 2.4, dtype=numpy.float32), float_nodata),
+                (consequence_path,
+                 numpy.full((1, 5), 2.4, dtype=numpy.float32), float_nodata),
+                (decay_path,
+                 numpy.array([[1, 0.5, 0.1, 0, 1]], dtype=numpy.float32),
+                 float_nodata)]:
+            pygeoprocessing.numpy_array_to_raster(
+                array, nodata, (30, -30), ORIGIN, SRS_WKT, path)
+
+        # Risk is computed from undecayed E and C and then multiplied by the
+        # decay, so it decays linearly with D all the way out to D == 0.
+        euclidean_base = math.sqrt(2 * (2.4 - 1) ** 2)
+        multiplicative_base = 2.4 * 2.4
+        for risk_eq, base in [('euclidean', euclidean_base),
+                              ('multiplicative', multiplicative_base)]:
+            risk_path = os.path.join(self.workspace_dir, f'{risk_eq}.tif')
+            hra._calculate_pairwise_risk(
+                habitat_mask_path, exposure_path, consequence_path, risk_eq,
+                risk_path, decay_path)
+            numpy.testing.assert_allclose(
+                pygeoprocessing.raster_to_numpy_array(risk_path),
+                numpy.array([[base, base * 0.5, base * 0.1, 0,
+                              float_nodata]], dtype=numpy.float32),
+                rtol=1e-6)
+
     def test_sum_rasters(self):
         """HRA: check summing of rasters."""
         from natcap.invest.hra import hra
@@ -1314,8 +1389,12 @@ class HRAModelTests(unittest.TestCase):
 
         # Ecosystem risk is the sum of all risk values, so a good indicator of
         # whether the model has changed.
+        # Top pixel (hardbottom): fishing 2*2*1 + oil 2*2*0.75 +
+        #     transportation 2*2*1 = 11
+        # Bottom pixel (eelgrass): fishing 2*1.25*0.5 + oil 2*1.25*1 +
+        #     transportation 0 = 3.75
         numpy.testing.assert_allclose(
-            numpy.array([[10.25], [3.125]], dtype=numpy.float32),
+            numpy.array([[11.0], [3.75]], dtype=numpy.float32),
             pygeoprocessing.geoprocessing.raster_to_numpy_array(
                 os.path.join(unarchived_args['workspace_dir'], 'outputs',
                              'TOTAL_RISK_Ecosystem.tif')))

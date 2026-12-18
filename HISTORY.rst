@@ -74,6 +74,17 @@ General
   for input datasets, when InVEST may not have write access to the dataset or its
   directory. (`#2810 <https://github.com/natcap/invest/issues/2810>`_)
 
+Habitat Risk Assessment
+=======================
+* Distance-weighted decay is now applied to the pairwise risk score, as
+  described in the User's Guide, rather than to the numerators of the
+  exposure and consequence scores.  Previously, Euclidean risk would reach 0
+  well before the stressor's buffer distance, and multiplicative risk
+  decayed with the square of the decay function.
+* Exponential decay now decays from 1 at the stressor to 1e-6 at the
+  stressor's buffer distance.  Previously, exponential decay did not
+  account for the buffer distance and depended on the pixel size.
+
 3.21.0 (2026-11-18)
 -------------------
 
